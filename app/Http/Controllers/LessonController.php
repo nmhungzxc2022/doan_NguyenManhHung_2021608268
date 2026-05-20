@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Assignment;
 use App\Models\Course;
 use App\Models\Lesson;
 use CloudinaryLabs\CloudinaryLaravel\Facades\Cloudinary;
@@ -110,10 +111,13 @@ class LessonController extends Controller
                 }
             }
 
+            // Normalize title: remove leading "Bài {number}:" if user pasted a prefixed title
+            $title = preg_replace('/^\s*Bài\s*\d+\s*:\s*/iu', '', $validated['title']);
+
             // Create lesson
             $lesson = Lesson::create([
                 'course_id' => $validated['course_id'],
-                'title' => $validated['title'],
+                'title' => $title,
                 'type' => $hasVideo ? 'video' : 'text',
                 'video_url' => $videoUrl !== '' ? $videoUrl : null,
                 'content' => $content,
@@ -135,6 +139,7 @@ class LessonController extends Controller
     /**
      * Display a specific lesson with video playback.
      * Authorization: Admin, Instructor of the course, or Student who purchased the course.
+     * Also applies quiz blocking logic - student must pass quiz before accessing next lesson.
      */
     public function show(Lesson $lesson): View
     {
@@ -163,7 +168,98 @@ class LessonController extends Controller
                 ->with('error', 'Bạn không có quyền xem bài học này. Vui lòng mua khóa học trước.');
         }
 
-        return view('lessons.show', compact('lesson', 'course'));
+        $nonInlineQuiz = null;
+        $quizAttempt = null;
+        if ($lesson->quiz && $lesson->quiz->is_published && ! $lesson->quiz->is_inline_quiz) {
+            $nonInlineQuiz = $lesson->quiz;
+            $quizAttempt = $nonInlineQuiz->attempts()
+                ->where('user_id', $user->id)
+                ->whereNotNull('submitted_at')
+                ->latest('submitted_at')
+                ->first();
+        }
+
+        $assignments = $lesson->assignments()
+            ->with(['submissions' => function ($query) use ($user) {
+                $query->where('user_id', $user->id)->latest();
+            }])
+            ->latest()
+            ->get();
+
+        // === Quiz Blocking Logic (SCORM-style) ===
+        // Check if user must complete quiz from previous lesson before accessing this lesson
+        if ($user->role === 'student') {
+            // Get lessons ordered by order
+            $lessonsInOrder = $course->lessons()->orderBy('order')->get();
+            $currentLessonIndex = $lessonsInOrder->search(function ($l) use ($lesson) {
+                return $l->id === $lesson->id;
+            });
+
+            // If not the first lesson, check if previous lesson has a quiz that must be completed
+            if ($currentLessonIndex > 0) {
+                $previousLesson = $lessonsInOrder[$currentLessonIndex - 1];
+                
+                if ($previousLesson->has_quiz && $previousLesson->quiz) {
+                    $quiz = $previousLesson->quiz;
+                    
+                    // Check if quiz is published
+                    if ($quiz->is_published) {
+                        // Check if user has passed this quiz
+                        if (!$quiz->isPassedByUser($user->id)) {
+                            return redirect()->route('lessons.index', $course->id)
+                                ->with('error', "Bạn phải hoàn thành bài kiểm tra của bài '{$previousLesson->title}' trước khi xem bài này.");
+                        }
+                    }
+                }
+            }
+        }
+
+        // Get inline quizzes for this lesson
+        // A lesson can have one quiz that can be triggered at multiple timestamps
+        // Parse comma-separated trigger_timestamp values to create multiple quiz instances
+        // Each timestamp gets its corresponding question (timestamp 1 → question 1, etc.)
+        $inlineQuizzes = collect([]);
+        if ($lesson->quiz && $lesson->quiz->is_inline_quiz && $lesson->quiz->is_published) {
+            $lesson->quiz->load('questions.answers');
+            
+            // Parse comma-separated timestamps
+            $timestamps = [];
+            if (!empty($lesson->quiz->trigger_timestamp)) {
+                $timestampStr = $lesson->quiz->trigger_timestamp;
+                $timestamps = array_map('intval', array_filter(
+                    array_map('trim', explode(',', $timestampStr)),
+                    fn($t) => is_numeric($t)
+                ));
+            }
+            
+            // Get questions sorted by order (use already-loaded relationships so answers are included)
+            $allQuestions = $lesson->quiz->questions->sortBy('order')->values()->all();
+            
+            // Create a quiz instance for each timestamp with its corresponding question
+            if (!empty($timestamps)) {
+                foreach ($timestamps as $index => $timestamp) {
+                    $quizArray = $lesson->quiz->toArray();
+                    $quizArray['trigger_timestamp'] = $timestamp; // Set individual timestamp
+                    
+                    // Assign the question at this index (e.g., timestamp[0] gets question[0])
+                    if ($index < count($allQuestions)) {
+                        $question = $allQuestions[$index];
+                        $quizArray['questions'] = [$question->toArray()];
+                    } else {
+                        // If there are more timestamps than questions, repeat from the first question
+                        $question = $allQuestions[0] ?? null;
+                        $quizArray['questions'] = $question ? [$question->toArray()] : [];
+                    }
+                    
+                    $inlineQuizzes->push($quizArray);
+                }
+            } else {
+                // Fallback: if no timestamps, include the quiz as-is (shouldn't happen if validated correctly)
+                $inlineQuizzes = collect([$lesson->quiz->toArray()]);
+            }
+        }
+
+        return view('lessons.show', compact('lesson', 'course', 'inlineQuizzes', 'nonInlineQuiz', 'quizAttempt', 'assignments'));
     }
 
     /**
@@ -231,7 +327,8 @@ class LessonController extends Controller
 
             $lesson->update([
                 'course_id' => $validated['course_id'],
-                'title' => $validated['title'],
+                // Normalize title on update as well
+                'title' => preg_replace('/^\s*Bài\s*\d+\s*:\s*/iu', '', $validated['title']),
                 'video_url' => $videoUrl,
                 'content' => $content,
                 'type' => $type,

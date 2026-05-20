@@ -101,107 +101,60 @@
 
             <!-- Sidebar -->
             <div class="lg:col-span-1">
-                <!-- Price Card -->
-                <div class="bg-white rounded-lg shadow-lg p-6 sticky top-20 border border-gray-200">
-                    <div class="mb-6">
-                        <p class="text-gray-600 text-sm mb-2">Giá khóa học</p>
-                        <div class="text-4xl font-bold text-blue-600">
-                            {{ number_format($course->price, 0, ',', '.') }} ₫
-                        </div>
-                    </div>
+                @if($isPurchased)
+                <div class="bg-white rounded-lg shadow-lg p-6 border border-gray-200">
+                    <a href="{{ route('lessons.index', $course->id) }}" class="w-full bg-green-600 text-white font-bold py-3 rounded-lg hover:bg-green-700 transition text-center block">
+                        ✓ Vào học ngay
+                    </a>
+                </div>
+                @endif
 
-                    <!-- Buttons -->
-                    @if($course->status === 'draft')
-                        <div class="w-full bg-yellow-50 border-2 border-yellow-200 rounded-lg p-4 mb-3">
-                            <p class="text-yellow-800 font-semibold text-center">🎯 Khóa học sắp ra mắt</p>
-                            <p class="text-yellow-700 text-sm text-center mt-1">Khóa học này đang ở trạng thái nháp và sắp được công khai</p>
-                        </div>
-                        <button disabled class="w-full bg-gray-400 text-white font-bold py-3 rounded-lg cursor-not-allowed mb-3 text-center block">
-                            Mua khóa học
-                        </button>
-                    @elseif($isPurchased)
-                        <a href="{{ route('lessons.index', $course->id) }}" class="w-full bg-green-600 text-white font-bold py-3 rounded-lg hover:bg-green-700 transition mb-3 text-center block">
-                            Vào học ngay
-                        </a>
-                    @else
-                        <a href="{{ route('checkout', $course->id) }}" class="w-full bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 transition mb-3 text-center block">
-                            Mua khóa học
-                        </a>
-                    @endif
-                    <button onclick="document.getElementById('lessons-section').scrollIntoView({behavior: 'smooth'})" class="w-full border-2 border-blue-600 text-blue-600 font-bold py-3 rounded-lg hover:bg-blue-50 transition">
-                        Xem trước
-                    </button>
-
-                    <!-- Admin: Toggle Course Status & Add Lessons -->
-                    @if(auth()->check() && (auth()->id() === $course->instructor_id || auth()->user()->role === 'admin'))
-                        <div class="mt-4 pt-4 border-t border-gray-200 space-y-2">
-                            <p class="text-xs text-gray-600 mb-3">⚙️ Công cụ quản lý</p>
+                <!-- Admin Tools (Hiển thị cho instructor/admin mọi lúc) -->
+                @if(auth()->check() && (auth()->id() === $course->instructor_id || auth()->user()->role === 'admin'))
+                <div class="bg-white rounded-lg shadow-lg p-6 border border-gray-200 mt-4">
+                    <p class="text-xs text-gray-600 mb-3 font-semibold">⚙️ CÔNG CỤ QUẢN LÝ</p>
+                    
+                    <!-- Thêm bài học -->
+                    <a href="{{ route('admin.lessons.create') }}?course_id={{ $course->id }}" 
+                       class="w-full inline-block text-center bg-white text-gray-800 border border-gray-300 font-semibold py-2 rounded-lg hover:bg-gray-50 transition text-sm mb-2">
+                        Thêm Bài Học
+                    </a>
+                    
+                    <!-- Toggle Status Form (Chủ khóa học hoặc Admin) -->
+                    @if(auth()->id() === $course->instructor_id || strtolower((string) auth()->user()->role) === 'admin')
+                        <form action="{{ route('admin.courses.toggle-status', $course->id) }}" method="POST" class="mb-2">
+                            @csrf
+                            @method('PATCH')
                             
-                            <!-- Add Lesson Button (Available for Instructor & Admin) -->
-                            <a href="{{ route('admin.lessons.create') }}?course_id={{ $course->id }}" 
-                               class="w-full inline-block text-center bg-purple-600 text-white font-bold py-2 rounded-lg hover:bg-purple-700 transition text-sm">
-                                ➕ Thêm Bài Học
-                            </a>
-                            
-                            <!-- Toggle Status Form (Instructor owner or Admin) -->
-                            @if(auth()->id() === $course->instructor_id || strtolower((string) auth()->user()->role) === 'admin')
-                                <form action="{{ route('admin.courses.toggle-status', $course->id) }}" method="POST">
-                                    @csrf
-                                    @method('PATCH')
-                                    
-                                    @if($course->status === 'draft')
-                                        <button type="submit" class="w-full bg-green-600 text-white font-bold py-2 rounded-lg hover:bg-green-700 transition text-sm">
-                                            ✓ Công khai khóa học
-                                        </button>
-                                    @else
-                                        <button type="submit" class="w-full bg-orange-600 text-white font-bold py-2 rounded-lg hover:bg-orange-700 transition text-sm">
-                                            🏗️ Chuyển thành nháp
-                                        </button>
-                                    @endif
-                                </form>
-                            @endif
-
-                            <form action="{{ route('courses.destroy', $course->id) }}" method="POST"
-                                  onsubmit="return confirm('Bạn có chắc chắn muốn xóa khóa học này không? Mọi bài học bên trong cũng sẽ bị xóa!');">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="w-full bg-red-600 text-white font-bold py-2 rounded-lg hover:bg-red-700 transition text-sm">
-                                    Xóa khóa học
+                            @if($course->status === 'draft')
+                                <button type="submit" class="w-full bg-white text-gray-800 border border-gray-300 font-semibold py-2 rounded-lg hover:bg-gray-50 transition text-sm">
+                                    Công Khai Khóa Học
                                 </button>
-                            </form>
-                        </div>
+                            @else
+                                <button type="submit" class="w-full bg-white text-gray-800 border border-gray-300 font-semibold py-2 rounded-lg hover:bg-gray-50 transition text-sm">
+                                    Chuyển Thành Nháp
+                                </button>
+                            @endif
+                        </form>
                     @endif
 
-                    <!-- Features -->
-                    <div class="mt-6 pt-6 border-t border-gray-200 space-y-3">
-                        <div class="flex items-center">
-                            <svg class="w-5 h-5 text-green-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path>
-                            </svg>
-                            <span class="text-sm text-gray-700">Truy cập trọn đời</span>
-                        </div>
-                        <div class="flex items-center">
-                            <svg class="w-5 h-5 text-green-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path>
-                            </svg>
-                            <span class="text-sm text-gray-700">Chứng chỉ hoàn thành</span>
-                        </div>
-                        <div class="flex items-center">
-                            <svg class="w-5 h-5 text-green-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path>
-                            </svg>
-                            <span class="text-sm text-gray-700">Hỗ trợ 24/7</span>
-                        </div>
-                        <div class="flex items-center">
-                            <svg class="w-5 h-5 text-green-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path>
-                            </svg>
-                            <span class="text-sm text-gray-700">Hoàn tiền 100%</span>
-                        </div>
-                    </div>
+                    <!-- Xóa khóa học -->
+                    <form action="{{ route('courses.destroy', $course->id) }}" method="POST"
+                          onsubmit="return confirm('Bạn có chắc chắn muốn xóa khóa học này không? Mọi bài học bên trong cũng sẽ bị xóa!');
+                          return false;">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="w-full bg-white text-gray-800 border border-gray-300 font-semibold py-2 rounded-lg hover:bg-gray-50 transition text-sm">
+                            Xóa Khóa Học
+                        </button>
+                    </form>
+                </div>
+                @endif
 
-                    <!-- Course Info -->
-                    <div class="mt-6 pt-6 border-t border-gray-200 space-y-3 text-sm">
+                <!-- Course Info -->
+                <div class="bg-white rounded-lg shadow-lg p-6 border border-gray-200 mt-4">
+                    <h3 class="text-sm font-bold text-gray-900 mb-4">ℹ️ THÔNG TIN</h3>
+                    <div class="space-y-3 text-sm">
                         <div class="flex justify-between">
                             <span class="text-gray-600">Ngôn ngữ:</span>
                             <span class="font-medium text-gray-900">Tiếng Việt</span>
@@ -213,21 +166,6 @@
                         <div class="flex justify-between">
                             <span class="text-gray-600">Danh mục:</span>
                             <span class="font-medium text-gray-900">Công nghệ</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Related Courses -->
-                <div class="mt-8">
-                    <h3 class="text-lg font-bold text-gray-900 mb-4">Khóa học liên quan</h3>
-                    <div class="space-y-4">
-                        <div class="bg-white rounded-lg p-4 border border-gray-200 hover:shadow-md transition">
-                            <p class="font-medium text-gray-900 text-sm mb-2">Khóa học khác 1</p>
-                            <p class="text-blue-600 font-bold text-sm">299.000₫</p>
-                        </div>
-                        <div class="bg-white rounded-lg p-4 border border-gray-200 hover:shadow-md transition">
-                            <p class="font-medium text-gray-900 text-sm mb-2">Khóa học khác 2</p>
-                            <p class="text-blue-600 font-bold text-sm">399.000₫</p>
                         </div>
                     </div>
                 </div>
@@ -250,7 +188,7 @@
                                         </span>
                                         <div class="flex-1">
                                             <h3 class="font-semibold text-gray-900 group-hover:text-blue-600 transition">
-                                                Bài {{ $loop->iteration }}: {{ $lesson->title }}
+                                                {{ $lesson->title }}
                                             </h3>
                                             @if($lesson->video_url)
                                                 <p class="text-sm text-gray-500">Có video bài học</p>
@@ -269,7 +207,7 @@
                                         </span>
                                         <div class="flex-1">
                                             <h3 class="font-semibold text-gray-900">
-                                                Bài {{ $loop->iteration }}: {{ $lesson->title }}
+                                                {{ $lesson->title }}
                                             </h3>
                                             @if($lesson->video_url)
                                                 <p class="text-sm text-gray-500">Có video bài học</p>

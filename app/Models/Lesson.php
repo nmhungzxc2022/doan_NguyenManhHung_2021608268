@@ -22,6 +22,10 @@ class Lesson extends Model
         'order',
         'type',
         'content',
+        'max_attempts',
+        'passing_score',
+        'description',
+        'has_quiz',
     ];
 
     /**
@@ -30,5 +34,21 @@ class Lesson extends Model
     public function course()
     {
         return $this->belongsTo(Course::class);
+    }
+
+    /**
+     * Get the quiz for this lesson
+     */
+    public function quiz()
+    {
+        return $this->hasOne(Quiz::class);
+    }
+
+    /**
+     * Get all assignments for this lesson.
+     */
+    public function assignments()
+    {
+        return $this->hasMany(Assignment::class);
     }
 }

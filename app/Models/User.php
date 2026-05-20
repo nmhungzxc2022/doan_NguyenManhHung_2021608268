@@ -24,6 +24,9 @@ class User extends Authenticatable
         'password',
         'role',
         'avatar',
+        'phone',
+        'address',
+        'gender',
     ];
 
     /**
@@ -63,5 +66,21 @@ class User extends Authenticatable
     public function orders()
     {
         return $this->hasMany(Order::class);
+    }
+
+    /**
+     * Get quiz attempts made by this user.
+     */
+    public function quizAttempts()
+    {
+        return $this->hasMany(StudentQuizAttempt::class);
+    }
+
+    /**
+     * Get all assignment submissions by this user.
+     */
+    public function assignmentSubmissions()
+    {
+        return $this->hasMany(AssignmentSubmission::class);
     }
 }

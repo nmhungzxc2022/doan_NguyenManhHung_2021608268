@@ -35,4 +35,20 @@ class Order extends Model
     {
         return $this->belongsTo(Course::class);
     }
+
+    /**
+     * Get the order items for this order.
+     */
+    public function items()
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
+    /**
+     * Get the invoice associated with this order.
+     */
+    public function invoice()
+    {
+        return $this->hasOne(Invoice::class);
+    }
 }

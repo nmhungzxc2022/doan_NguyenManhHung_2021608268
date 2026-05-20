@@ -22,17 +22,17 @@ class OrderFactory extends Factory
             'user_id' => User::where('role', 'student')->inRandomOrder()->first()->id ?? User::factory(),
             'course_id' => \App\Models\Course::inRandomOrder()->first()->id ?? \App\Models\Course::factory(),
             'total_price' => fake()->randomFloat(2, 9.99, 199.99),
-            'status' => fake()->randomElement(['pending', 'paid']),
+            'status' => fake()->randomElement(['pending', 'completed']),
         ];
     }
 
     /**
-     * Indicate that the order is paid.
+     * Indicate that the order is completed.
      */
-    public function paid(): static
+    public function completed(): static
     {
         return $this->state(fn (array $attributes) => [
-            'status' => 'paid',
+            'status' => 'completed',
         ]);
     }
 

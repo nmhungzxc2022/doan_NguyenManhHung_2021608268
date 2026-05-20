@@ -75,8 +75,17 @@
                                     <a href="{{ route('profile.edit') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
                                         Hồ sơ cá nhân
                                     </a>
-                                    <a href="{{ route('dashboard') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                                        Dashboard
+                                    @if(Auth::user()->role === 'admin' || Auth::user()->role === 'instructor')
+                                        <a href="{{ route('admin.revenue.index') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                            Thống kê doanh thu
+                                        </a>
+                                    @else
+                                        <a href="{{ route('dashboard') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                            Dashboard
+                                        </a>
+                                    @endif
+                                    <a href="{{ route('invoices.index') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                        Hóa đơn của tôi
                                     </a>
                                     <hr class="my-2 border-gray-200">
                                     <form method="POST" action="{{ route('logout') }}" class="block">

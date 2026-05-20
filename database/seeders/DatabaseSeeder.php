@@ -77,7 +77,7 @@ class DatabaseSeeder extends Seeder
                 'instructor_id' => User::where('role', 'instructor')->inRandomOrder()->first()->id,
                 'title' => $courseTitles[$i],
                 'description' => $courseDescriptions[$i],
-                'price' => fake()->randomElement([199000, 249000, 299000, 349000, 399000, 499000, 599000, 699000, 799000, 899000, 999000, 1099000, 1199000, 1299000, 1399000, 1499000, 1599000, 1699000, 1799000, 1899000, 1999000]),
+                'price' => fake()->randomElement([3000000, 3500000, 2500000, 2000000]),
                 'image_url' => $courseImages[$i],
                 'status' => 'published', // ENSURE ALL ARE PUBLISHED
             ]);
@@ -88,3 +88,5 @@ class DatabaseSeeder extends Seeder
 
         // Create lessons for all courses
         $this->call(LessonSeeder::class);
+    }
+}
